@@ -1,6 +1,6 @@
 // aoapps.h - apps for OSP chains (eg running LEDs)
 /*****************************************************************************
- * Copyright 2024 by ams OSRAM AG                                            *
+ * Copyright 2024,2025 by ams OSRAM AG                                       *
  * All rights are reserved.                                                  *
  *                                                                           *
  * IMPORTANT - PLEASE READ CAREFULLY BEFORE COPYING, INSTALLING OR USING     *
@@ -23,7 +23,7 @@
 
 
 // Identifies lib version
-#define AOAPPS_VERSION "0.3.0"
+#define AOAPPS_VERSION "0.4.0"
 
 
 // Include the (headers of the) modules of this app
@@ -32,6 +32,7 @@
 #include <aoapps_swflag.h>     // the app "swflag" 
 #include <aoapps_dither.h>     // the app "dither" 
 #include <aoapps_aniscript.h>  // the app "aniscript" 
+#include <aoapps_sensors.h>    // the app "sensors"
 
 
 // Initializes the aoapps library (the mngr)

@@ -11,8 +11,8 @@ The landing page for the _aolibs_ is on
 ## Introduction
 
 Library _aoapps_ is a library with reusable "apps" for OSP chains.
-Multiple apps form one firmware image (or executable) for the ESP32 
-as  explained below.
+Multiple apps form one _firmware image_ or _executable_ for the ESP32 
+as explained below.
 
 
 ![aoapps in context](extras/aolibs-aoapps.drawio.png)
@@ -23,7 +23,7 @@ that exposes a `step()` function, which is constantly called from the
 main loop, and which manages the animation implemented by the app.
 
 In addition to the apps, this library also contains an _app manager_. 
-A top-level sketch includes the manager and registers one or more apps, 
+A sketch includes the manager and registers one or more apps, 
 either from this library or from elsewhere (self developed). Typically 
 the "A" button on the OSP32 board is used to tell the app manager
 to switch from one app to the next.
@@ -70,10 +70,11 @@ void loop() {
 
 This library comes with the following examples.
 You can find them in the Arduino IDE via 
-File > Examples > OSP ReusableApps aoapps > ...
+[File > Examples > OSP ReusableApps aoapps > ...](examples):
 
 - **aoapps_switch** ([source](examples/aoapps_switch))  
-  This demo implements an application with two (dummy) apps.
+  This demo implements an executable with two (dummy) apps, 
+  App1 and App2, which are part of the example.
   By pressing but A, the user can switch between the apps.
   The name of the active app is shown on the OLED.
   The green and red signaling LED show heart beat and error.
@@ -81,10 +82,15 @@ File > Examples > OSP ReusableApps aoapps > ...
   App2 goes into error after a while (to show that the green heart beat 
   LED stops and the red error LED switches on).
 
-- **aoapps_runled** ([source](examples/aoapps_runled)) 
+- **aoapps_runled** ([source](examples/aoapps_runled))  
   This demo shows how to run an app.
   It uses the "runled" app, which has been made to expose its internals;
   the start, step and stop function.
+
+- **aoapps_sensors** ([source](examples/aoapps_sensors))  
+  This is a template for a sketch using multiple apps and the app manager.
+  It contains two apps ("runled" and "sensors"). The "A" button switches to 
+  the next app. For simplicity the command interpreter has not been added. 
 
 
 ## Module architecture
@@ -114,12 +120,12 @@ This library contains several modules, see figure below (arrows indicate `#inclu
   - The goal is to show that various OSP nodes can be mixed and have color/brightness matched.
 
 - **aoapps_swflag** (`aoapps_swflag.cpp` and `aoapps_swflag.h`) is one of the stock apps.
-  - Shows one (static) flag at a time, eg the Dutch national flag red/white/blue spread over the OSP chain.
-  - Tries to find a SAID with an I2C bridge with an I/O-expander (with four buttons and four indicator LEDs).
-  - If there is no I/O-expander, shows four static flags switching on a time basis.
-  - If there are multiple I/O-expanders the first one is taken.
-  - When an I/O-expander is found the four buttons select which flag to show.
-  - The indicator LEDs connected to the I/O-expander indicate which button/flag was selected.
+  - Shows one (static) flag at a time, e.g. the Dutch national flag red/white/blue spread over the OSP chain.
+  - Tries to find a SAID with an I2C bridge with a "selector", an I/O-expander with four buttons and four indicator LEDs.
+  - If there is no selector, shows four static flags switching on a time basis.
+  - If there are multiple selectors the first SAIDbasic one is taken, or the first SAIDsense when no SAIDbasic.
+  - When a selector is found the four buttons select which flag to show.
+  - The indicator LEDs indicate which button/flag was selected.
   - The X and Y buttons control the dim level (RGB brightness).
   - This app adds a command to configure which four flags will be shown.
   - The goal is to show a "sensor" (button) being accessible from the root MCU (the ESP).
@@ -145,6 +151,32 @@ This library contains several modules, see figure below (arrows indicate `#inclu
   - The goal is to show that the root MCU can access I2C devices (EEPROM) e.g. for calibration values.
   - Note, the tool [eepromflasher](https://github.com/ams-OSRAM/OSP_aotop/tree/main/examples/eepromflasher)
     allows flashing EEPROMs with the various animation scripts.
+
+- **aoapps_sensors** (`aoapps_sensors.cpp` and `aoapps_sensors.h`) is one of the stock apps.
+  - Measures the temperature using an AS6212 temperature sensor.
+  - Measures the angle of the knob using an AS5600 rotary sensor.
+  - Measures the light intensity using an SFH5721 ambient light sensor.
+  - Only one of the three sensors is active at one time.
+  - To change the active sensor, either press the X button to cycle to next,
+    or press one of the selector buttons TEMP, ROTARY, ALS (and EXT) on 
+    the SAIDsense board.
+  - The indicator LED (paired with the selector button) of the active 
+    sensor switches on.
+  - The quad 7-segment display shows the readout of the active sensor.
+  - When the temperature sensor is active, the OSP chains shows a red part
+    and a blue part that change with temperature.
+  - When the angle sensor is active, the knob angle (0-360) determines how 
+    many triplets are yellow (0..num triplets).
+  - When ambient light sensor is active, the higher the ambient light level,
+    the greener the triplets.
+  - This app is written for the SAIDsense board.
+  - For backward compatibility with older board, this app supports a board 
+    without light sensor, rotary sensor, or selector.
+  - The Y button scrolls the type number of the sensor.
+  - The X button toggles between temperature, angle or light sensor being active.
+  - Upon a press the display shows the units for a short moment.
+  - Active sensor has its indicator LED on.
+  - Goal is to show a sensor can be used in OSP (eg for climate control, light adaption).
 
 
 ## API
@@ -212,14 +244,15 @@ so desired). This handler allows the user manage apps.
 
 - `aoapps_runled_start()`, `aoapps_runled_step()`, `aoapps_runled_stop()`
    are external, making it easier to demo this app without the manager.
+   For the other apps these functions are kept private.
 
 
 ### aoapps_swflag
 
 - `aoapps_swflag_register()` registers the swflag app with the app manager.
-- `aoresult_t aoapps_swflag_resethw()` resets the I/O-expander, thereby 
-  switching off the indicator LEDs attached to it. This helps reset the PCB
-  state when the MCU is reset.
+- `aoapps_swflag_resethw()` resets the selector, thereby 
+  switching off the indicator LEDs attached to it. 
+  This helps reset the PCB state when the MCU is reset.
 
 
 ### aoapps_dither
@@ -230,6 +263,14 @@ so desired). This handler allows the user manage apps.
 ### aoapps_aniscript
 
 - `aoapps_aniscript_register()` registers the aniscript app with the app manager.
+
+
+### aoapps_sensors
+
+- `aoapps_sensors_register()` registers the sensors app with the app manager.
+- `aoapps_sensors_resethw()` resets the selector and the quad 7-segment display, 
+  thereby switching off the LEDs attached to them. 
+  This helps reset the PCB state when the MCU is reset.
 
 
 ## Execution architecture
@@ -342,7 +383,6 @@ the `boot.cmd` which is executed at startup, for example:
 `apps config sw set  dutch mali europe italy`.
 
 
-
 ## The voidapp
 
 The app manager has one app always registered, the "voidapp". This app
@@ -360,6 +400,12 @@ of the OSP chain, without app telegrams interfering.
 
 
 ## Version history _aoapps_
+
+- **2025 September 17, 0.4.0**
+  - Updated documentation.
+  - `aoapps_swflag.cpp` switched to new driver `aomw_iox4b4l`; it also supports selector SAIDsense (next to the one on SAIDbasic).
+  - Added module `aoapps_sensors` (to be used with the SAIDsense demo board) and example `aoapps_sensors.ino`.
+  - Added link to examples.
 
 - **2025 March 3, 0.3.0**
   - Added the feature that an app can be hidden; the `hide` commands toggles.

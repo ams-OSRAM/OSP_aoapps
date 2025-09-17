@@ -1,6 +1,6 @@
 // aoapps_swflag.cpp - the "swflag" app shows a flag, which can be changed by pressing switches
 /*****************************************************************************
- * Copyright 2024 by ams OSRAM AG                                            *
+ * Copyright 2024,2025 by ams OSRAM AG                                       *
  * All rights are reserved.                                                  *
  *                                                                           *
  * IMPORTANT - PLEASE READ CAREFULLY BEFORE COPYING, INSTALLING OR USING     *
@@ -32,11 +32,11 @@
 SWFLAG - This is one of the stock applications
 
 DESCRIPTION
-- Shows one (static) flag at a time, eg the Dutch national flag red/white/blue spread over the OSP chain
-- Tries to find a SAID with an I2C bridge with an I/O-expander (with four buttons and four indicator LEDs)
-- If there is no I/O-expander, shows four static flags switching on a time basis
-- If there are multiple I/O-expanders the first one is taken
-- When an I/O-expander is found the four buttons select which flag to show
+- Shows one (static) flag at a time, e.g. the Dutch national flag red/white/blue spread over the OSP chain
+- Tries to find a SAID with an I2C bridge with a "selector", an I/O-expander with four buttons and four indicator LEDs
+- If there is no selector, shows four static flags switching on a time basis
+- If there are multiple selectors the first SAIDbasic one is taken, or the first SAIDsense when no SAIDbasic
+- When a selector is found the four buttons select which flag to show
 - The indicator LEDs indicate which button/flag was selected
 
 BUTTONS
@@ -78,12 +78,12 @@ static aoresult_t aoapps_swflag_anim() {
   int flagix= aoapps_swflag_anim_flagix;
   if( aoapps_swflag_anim_ioxpresent ) {
     // IOX present: switch flags when button is pressed
-    result= aomw_iox_but_scan();
+    result= aomw_iox4b4l_but_scan();
     if( result!=aoresult_ok ) return result;
-    if( aomw_iox_but_wentdown(AOMW_IOX_BUT0) ) flagix=0;
-    if( aomw_iox_but_wentdown(AOMW_IOX_BUT1) ) flagix=1;
-    if( aomw_iox_but_wentdown(AOMW_IOX_BUT2) ) flagix=2;
-    if( aomw_iox_but_wentdown(AOMW_IOX_BUT3) ) flagix=3;
+    if( aomw_iox4b4l_but_wentdown(AOMW_IOX4B4L_BUT0) ) flagix=0;
+    if( aomw_iox4b4l_but_wentdown(AOMW_IOX4B4L_BUT1) ) flagix=1;
+    if( aomw_iox4b4l_but_wentdown(AOMW_IOX4B4L_BUT2) ) flagix=2;
+    if( aomw_iox4b4l_but_wentdown(AOMW_IOX4B4L_BUT3) ) flagix=3;
   } else {
     // IOX absent: switch flags every AOAPPS_SWFLAG_ANIM_MS
     if( millis()-aoapps_swflag_anim_lastms > AOAPPS_SWFLAG_ANIM_MS ) {
@@ -100,7 +100,7 @@ static aoresult_t aoapps_swflag_anim() {
     if( result!=aoresult_ok ) return result;
     // Highlight the associated indicator LED
     if( aoapps_swflag_anim_ioxpresent ) {
-      result= aomw_iox_led_set( AOMW_IOX_LED(aoapps_swflag_anim_flagix) ); 
+      result= aomw_iox4b4l_led_set( AOMW_IOX4B4L_LED(aoapps_swflag_anim_flagix) ); 
       if( result!=aoresult_ok ) return result;
     }
   }
@@ -215,18 +215,40 @@ static int aoapps_swflag_dimdft;
 static aoresult_t aoapps_swflag_start() {
   aoresult_t result;
   
-  // Is there an IOX in the OSP chain?
+  // Is there a SAIDBbasic (or a SAIDsense, or a SAIDsenseV2) in the OSP chain - with a selector
   uint16_t addr;
-  result= aomw_topo_i2cfind( AOMW_IOX_DADDR7, &addr );
+  result= aomw_topo_i2cfind( AOMW_IOX4B4L_DADDR7_SAIDBASIC, &addr );
   if( result!=aoresult_ok && result!=aoresult_dev_noi2cdev ) return result;
   aoapps_swflag_anim_ioxpresent= result==aoresult_ok;
-  // Init IOX
   if( aoapps_swflag_anim_ioxpresent ) {
-    Serial.printf("swflag: using I/O-expander %02x on SAID %03x \n",AOMW_IOX_DADDR7,addr);
-    result= aomw_iox_init( addr ); 
+    // Init IOX
+    Serial.printf("swflag: using I/O-expander %02X (SAIDbasic) on SAID %03X \n",AOMW_IOX4B4L_DADDR7_SAIDBASIC,addr);
+    result= aomw_iox4b4l_init(addr, AOMW_IOX4B4L_DADDR7_SAIDBASIC, AOMW_IOX4B4L_PINCFG_SAIDBASIC);
     if( result!=aoresult_ok ) return result;
   } else {
-    Serial.printf("swflag: no I/O-expander found, cycling flags\n");
+    // Is there a SAIDsense instead in the OSP chain?
+    result= aomw_topo_i2cfind( AOMW_IOX4B4L_DADDR7_SAIDSENSE, &addr );
+    if( result!=aoresult_ok && result!=aoresult_dev_noi2cdev ) return result;
+    aoapps_swflag_anim_ioxpresent= result==aoresult_ok;
+    if( aoapps_swflag_anim_ioxpresent ) {
+      // Init IOX
+      Serial.printf("swflag: using I/O-expander %02X (SAIDsense) on SAID %03X \n",AOMW_IOX4B4L_DADDR7_SAIDSENSE,addr);
+      result= aomw_iox4b4l_init(addr, AOMW_IOX4B4L_DADDR7_SAIDSENSE, AOMW_IOX4B4L_PINCFG_SAIDSENSE);
+      if( result!=aoresult_ok ) return result;
+    } else {
+      // Is there a pre-production SAIDsense V2 instead in the OSP chain?
+      result= aomw_topo_i2cfind( AOMW_IOX4B4L_DADDR7_SAIDSENSEV2, &addr );
+      if( result!=aoresult_ok && result!=aoresult_dev_noi2cdev ) return result;
+      aoapps_swflag_anim_ioxpresent= result==aoresult_ok;
+      if( aoapps_swflag_anim_ioxpresent ) {
+        // Init IOX
+        Serial.printf("swflag: using I/O-expander %02X (SAIDsense V2) on SAID %03X \n",AOMW_IOX4B4L_DADDR7_SAIDSENSEV2,addr);
+        result= aomw_iox4b4l_init(addr, AOMW_IOX4B4L_DADDR7_SAIDSENSEV2, AOMW_IOX4B4L_PINCFG_SAIDSENSEV2);
+        if( result!=aoresult_ok ) return result;
+      } else {
+        Serial.printf("swflag: no I/O-expander found, cycling flags\n");
+      }
+    }
   }
   
   // Select first flag
@@ -236,7 +258,7 @@ static aoresult_t aoapps_swflag_start() {
   if( result!=aoresult_ok ) return result;
   // Highlight the associated indicator LED
   if( aoapps_swflag_anim_ioxpresent ) {
-    result= aomw_iox_led_set( AOMW_IOX_LED(aoapps_swflag_anim_flagix) ); 
+    result= aomw_iox4b4l_led_set( AOMW_IOX4B4L_LED(aoapps_swflag_anim_flagix) ); 
     if( result!=aoresult_ok ) return result;
   }
 
@@ -266,7 +288,7 @@ static aoresult_t aoapps_swflag_step() {
 // The application manager entry point (stop)
 static void aoapps_swflag_stop() {
   // Shut down indicator LEDs
-  aomw_iox_led_set( AOMW_IOX_LEDNONE );
+  aomw_iox4b4l_led_set( AOMW_IOX4B4L_LEDNONE );
   // restore original dim level
   aomw_topo_dim_set(aoapps_swflag_dimdft);
 }
@@ -314,14 +336,30 @@ aoresult_t aoapps_swflag_resethw() {
   result= aomw_topo_build();
   if( result!=aoresult_ok ) return result;
 
-  // Is there an IOX in the OSP chain?
+  // Is there a SAIDbasic selector in the OSP chain?
   uint16_t addr;
-  result= aomw_topo_i2cfind( AOMW_IOX_DADDR7, &addr );
-  if( result!=aoresult_ok ) return result;
+  result= aomw_topo_i2cfind( AOMW_IOX4B4L_DADDR7_SAIDBASIC, &addr );
+  if( result==aoresult_ok ) {
+    // Init selector; this switches the indicator LEDs off
+    result= aomw_iox4b4l_init(addr, AOMW_IOX4B4L_DADDR7_SAIDBASIC, AOMW_IOX4B4L_PINCFG_SAIDBASIC);
+    if( result!=aoresult_ok ) return result;
+  }
 
-  // Init IOX
-  result= aomw_iox_init( addr ); 
-  if( result!=aoresult_ok ) return result;
+  // Is there a SAIDsense (old V2) selector in the chain?
+  result= aomw_topo_i2cfind( AOMW_IOX4B4L_DADDR7_SAIDSENSEV2, &addr );
+  if( result==aoresult_ok ) { 
+    // Init selector; this switches the indicator LEDs off
+    result= aomw_iox4b4l_init(addr, AOMW_IOX4B4L_DADDR7_SAIDSENSEV2, AOMW_IOX4B4L_PINCFG_SAIDSENSEV2);
+    if( result!=aoresult_ok ) return result;
+  }
+
+  // Is there a SAIDsense selector in the chain?
+  result= aomw_topo_i2cfind( AOMW_IOX4B4L_DADDR7_SAIDSENSE, &addr );
+  if( result==aoresult_ok ) { 
+    // Init selector; this switches the indicator LEDs off
+    result= aomw_iox4b4l_init(addr, AOMW_IOX4B4L_DADDR7_SAIDSENSE, AOMW_IOX4B4L_PINCFG_SAIDSENSE);
+    if( result!=aoresult_ok ) return result;
+  }
   
   return aoresult_ok;
 }
