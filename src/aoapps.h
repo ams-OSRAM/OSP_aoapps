@@ -23,7 +23,7 @@
 
 
 // Identifies lib version
-#define AOAPPS_VERSION "0.4.0"
+#define AOAPPS_VERSION "0.4.1"
 
 
 // Include the (headers of the) modules of this app

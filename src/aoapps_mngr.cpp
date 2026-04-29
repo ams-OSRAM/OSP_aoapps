@@ -1,6 +1,6 @@
 // aoapps_mngr.cpp - apps manager (records the entry functions associated with all registered apps)
 /*****************************************************************************
- * Copyright 2024 by ams OSRAM AG                                            *
+ * Copyright 2024-2026 by ams OSRAM AG                                       *
  * All rights are reserved.                                                  *
  *                                                                           *
  * IMPORTANT - PLEASE READ CAREFULLY BEFORE COPYING, INSTALLING OR USING     *
@@ -566,13 +566,13 @@ static void aoapps_mngr_cmd_listone(int appix) {
   if( aoapps_mngr_apps[appix].flags & AOAPPS_MNGR_FLAGS_WITHREPAIR ) flags[2]='R';
   if( aoapps_mngr_apps[appix].flags & AOAPPS_MNGR_FLAGS_NEXTONERR  ) flags[3]='E';
   const char* oled= aoapps_mngr_app_oled(appix);
-  Serial.printf("%1d %-10s %-4s %-5s %s\n",appix,name,mode,flags,oled);
+  Serial.printf("%1d %-12s %-4s %-5s %s\n",appix,name,mode,flags,oled);
 }
 
 
 // Lists all apps (with status)
 static void aoapps_mngr_cmd_listall(int verbose) {
-  if( verbose ) Serial.printf("# %-10s %-4s %5s %s\n","name","mode","flags","display name");
+  if( verbose ) Serial.printf("# %-12s %-4s %5s %s\n","name","mode","flags","display name");
   for( int appix=0; appix<aoapps_mngr_app_count(); appix++ ) 
     aoapps_mngr_cmd_listone(appix);
   if( verbose ) Serial.printf("\nflags: H=hidden T=withtopo R=withrepair, E=nextonerr\n");

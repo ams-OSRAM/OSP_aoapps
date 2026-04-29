@@ -401,6 +401,9 @@ of the OSP chain, without app telegrams interfering.
 
 ## Version history _aoapps_
 
+- **2026 April 29 , 0.4.1**
+  - The `apps list` now has 12 positions for name.
+
 - **2025 September 17, 0.4.0**
   - Updated documentation.
   - `aoapps_swflag.cpp` switched to new driver `aomw_iox4b4l`; it also supports selector SAIDsense (next to the one on SAIDbasic).
