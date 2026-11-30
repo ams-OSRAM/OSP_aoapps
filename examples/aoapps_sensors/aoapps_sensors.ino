@@ -51,7 +51,7 @@ sensors: using temp sensor 48 on SAID 003
 sensors: using rotation sensor 36 on SAID 003
 sensors: using light sensor 26 on SAID 003
 sensors: using display 38 on SAID 003
-sensors: using selector 3F on SAID 003
+sensors: using selector 3C on SAID 003
 */
 
 
@@ -74,8 +74,10 @@ void setup() {
 
   // App registration
   aoapps_runled_register();  // First app registered
-  aoapps_sensors_register(); // Second  app registered
-  aoapps_sensors_resethw();  // Switch off display on SAISsense
+  aoapps_sensors_register(); // Second app registered
+
+  // Switch off display on SAISsense
+  aoapps_sensors_resethw();  
 
   // Start
   aoapps_mngr_start();

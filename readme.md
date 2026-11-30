@@ -99,46 +99,49 @@ This library contains several modules, see figure below (arrows indicate `#inclu
 
 ![Modules](extras/aoapps-modules.drawio.png)
 
-- **aomw_mngr** (`aomw_mngr.cpp` and `aomw_mngr.h`) is the only non-app module.
+- **aoapps_mngr** ([`aoapps_mngr.cpp`](src/aoapps_mngr.cpp) and [`aoapps_mngr.h`](src/aoapps_mngr.h)) 
+  is the only non-app module.
   It is the app manager. It implements a register of apps in the
   sketch. It implements functions to start, step and stop an app. These
   are called from the main loop, and forwarded to the running app.
   In practice, the `step()` function is constantly called from the main loop 
   and manages the animation implemented by the app.
   
-  This module also implements a command (to be registered with `aocmd_cint` 
+  This module also implements a command handler (to be registered with `aocmd_cint`, 
   if so desired). This handler allows the user to see which apps are 
-  available, which is running, and it allows to switch the running app.
+  available, which one is running, and it allows to switch the running app.
   
-- **aoapps_runled** (`aoapps_runled.cpp` and `aoapps_runled.h`) is one of the stock apps.
+- **aoapps_runled** ([`aoapps_runled.cpp`](src/aoapps_runled.cpp) and [`aoapps_runled.h`](src/aoapps_runled.h)) is one of the stock apps.
   - There is a "virtual cursor" that runs from the begin of the chain to the end and then back.
   - Chain length and node types are auto detected.
   - Every 25ms the cursor advances one LED and paints that in the current color.
   - Every time the cursor hits the begin or end of the chain, it steps color.
   - Color palette: red, yellow, green, cyan, magenta.
+  - The app does not have a configuration command.
   - The X and Y buttons control the dim level (RGB brightness).
   - The goal is to show that various OSP nodes can be mixed and have color/brightness matched.
 
-- **aoapps_swflag** (`aoapps_swflag.cpp` and `aoapps_swflag.h`) is one of the stock apps.
+- **aoapps_swflag** ([`aoapps_swflag.cpp`](src/aoapps_swflag.cpp) and [`aoapps_swflag.h`](src/aoapps_swflag.h)) is one of the stock apps.
   - Shows one (static) flag at a time, e.g. the Dutch national flag red/white/blue spread over the OSP chain.
   - Tries to find a SAID with an I2C bridge with a "selector", an I/O-expander with four buttons and four indicator LEDs.
   - If there is no selector, shows four static flags switching on a time basis.
   - If there are multiple selectors the first SAIDbasic one is taken, or the first SAIDsense when no SAIDbasic.
   - When a selector is found the four buttons select which flag to show.
   - The indicator LEDs indicate which button/flag was selected.
-  - The X and Y buttons control the dim level (RGB brightness).
   - This app adds a command to configure which four flags will be shown.
+  - The X and Y buttons control the dim level (RGB brightness).
   - The goal is to show a "sensor" (button) being accessible from the root MCU (the ESP).
 
-- **aoapps_dither** (`aoapps_dither.cpp` and `aoapps_dither.h`) is one of the stock apps.
+- **aoapps_dither** ([`aoapps_dither.cpp`](src/aoapps_dither.cpp) and [`aoapps_dither.h`](src/aoapps_dither.h)) is one of the stock apps.
   - The LEDs are in a dimming cycle (dim up, then dim down, then up again, etc).
   - All LEDs dim synchronously and at the same level (so RGBs look white).
   - Dithering (SAID LED driver feature) can be enabled/disabled.
+  - The app does not have a configuration command.
   - The X button toggles dim cycling on/off.
   - The Y button toggles dithering on/off.
   - The goal is to show the effect of dithering.
 
-- **aoapps_aniscript** (`aoapps_aniscript.cpp` and `aoapps_aniscript.h`) is one of the stock apps.
+- **aoapps_aniscript** ([`aoapps_aniscript.cpp`](src/aoapps_aniscript.cpp) and [`aoapps_aniscript.h`](src/aoapps_aniscript.h)) is one of the stock apps.
   - Plays a light show as defined by an animation script.
   - Tries to find a SAID with an I2C bridge with an EEPROM.
   - If there is an external EEPROM stick (I2C address 0x51) it favors that over an internal EEPROM (address 0x50).
@@ -147,12 +150,13 @@ This library contains several modules, see figure below (arrows indicate `#inclu
   - If an EEPROM is found, loads the script from the EEPROM and plays that.
   - The internal EEPROM (on the SAIDbasic board) contains the rainbow script.
   - External EEPROMs are flashed with bouncing-block and color-mix.
+  - The app does not have a configuration command.
   - The X and Y buttons control the FPS level (frames-per-second animation speed).
   - The goal is to show that the root MCU can access I2C devices (EEPROM) e.g. for calibration values.
   - Note, the tool [eepromflasher](https://github.com/ams-OSRAM/OSP_aotop/tree/main/examples/eepromflasher)
     allows flashing EEPROMs with the various animation scripts.
 
-- **aoapps_sensors** (`aoapps_sensors.cpp` and `aoapps_sensors.h`) is one of the stock apps.
+- **aoapps_sensors** ([`aoapps_sensors.cpp`](src/aoapps_sensors.cpp) and [`aoapps_sensors.h`](src/aoapps_sensors.h)) is one of the stock apps.
   - Measures the temperature using an AS6212 temperature sensor.
   - Measures the angle of the knob using an AS5600 rotary sensor.
   - Measures the light intensity using an SFH5721 ambient light sensor.
@@ -172,11 +176,38 @@ This library contains several modules, see figure below (arrows indicate `#inclu
   - This app is written for the SAIDsense board.
   - For backward compatibility with older board, this app supports a board 
     without light sensor, rotary sensor, or selector.
+  - The app does not have a configuration command.
   - The Y button scrolls the type number of the sensor.
   - The X button toggles between temperature, angle or light sensor being active.
   - Upon a press the display shows the units for a short moment.
   - Active sensor has its indicator LED on.
   - Goal is to show a sensor can be used in OSP (eg for climate control, light adaption).
+
+- **aoapps_touch** ([`aoapps_touch.cpp`](src/aoapps_touch.cpp) and [`aoapps_touch.h`](src/aoapps_touch.h)) is one of the stock apps.
+  - Demonstration of the AS7100 Fulcrum sensor via the SAIDtouch demo board.
+  - AS7100 supports Optical Force Sensing (OFS) and proximity detection.
+  - The app draws a 'bar' in the current color on the triplets in the OSP chain.
+  - The two RGB triplets on OSP32 board, the 'palette', always show the current color.
+  - The left OFS button cycles the current color.
+  - The left OFS button triggers haptic feedback using DRV2605L (todo).
+  - The right OFS button maps detected force to the bar in the current color.
+  - The center sensor is used in proximity mode; it changes the bar from off to low dimmed current color.
+    ```
+      COL COL off off off off off off ... palette: current color, bar: off (no force, no prox)
+      COL COL col col col col col col ... palette: current color, bar: low (no force, prox detected)
+      COL COL Col Col Col Col col col ... palette: current color, bar: partial hi (force applied, prox detected)
+    ```
+  - When SAIDtouch board is not present there is in fall-back mode:
+    the X and Y buttons still mimic the left and right OFS
+  - The app has a command to enable logging of sensor data and to select the wave form for the haptic element.
+  - The X button is an alias for the Left OFS button (cycle color).
+  - The Y button is an alias for the right OFS button (press with full force).
+  - Goal is to show integration of Optical Force Sensing, proximity and haptic for shytech applications
+
+- **aoapps** ([`aoapps.cpp`](src/aoapps.cpp) and [`aoapps.h`](src/aoapps.h)) 
+  Each module has its own header file, but the library has an overarching header `aoapps.h`,
+  which includes the module headers. It is suggested that users just include the overarching 
+  header. The `aoapps.cpp` implements initialization of all modules.
 
 
 ## API
@@ -401,7 +432,15 @@ of the OSP chain, without app telegrams interfering.
 
 ## Version history _aoapps_
 
-- **2026 April 29 , 0.4.1**
+- **2026 November 30, 0.5.0**
+  - Added app for SAIDtouch demo board (`aoapps_touch.cpp|h`).
+  - `aoapps_mngr_register()` now returns application id (instead of void).
+  - Increased AOAPPS_MNGR_REGISTRATION_SLOTS to 12
+  - Command `apps switch <app>` now has `<app>` optional. If absent switches to next (skipping hidden ones).
+  - Fixed bug in `app hide 1` - would switch, not hide. Improved help.
+  - Updated documentation in examples, source, readme.
+
+- **2026 April 29, 0.4.1**
   - The `apps list` now has 12 positions for name.
 
 - **2025 September 17, 0.4.0**

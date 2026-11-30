@@ -1,6 +1,6 @@
 // aoapps_mngr.h - apps manager (records the entry functions associated with all registered apps)
 /*****************************************************************************
- * Copyright 2024 by ams OSRAM AG                                            *
+ * Copyright 2024-2026 by ams OSRAM AG                                       *
  * All rights are reserved.                                                  *
  *                                                                           *
  * IMPORTANT - PLEASE READ CAREFULLY BEFORE COPYING, INSTALLING OR USING     *
@@ -26,7 +26,7 @@
 
 
 // Total number of registration slots for apps.
-#define AOAPPS_MNGR_REGISTRATION_SLOTS 8
+#define AOAPPS_MNGR_REGISTRATION_SLOTS 12
 
 
 // The handler signatures for an app
@@ -45,8 +45,8 @@ typedef void       (*aoapps_mngr_cmd_t)( int argc, char * argv[] );
 #define AOAPPS_MNGR_FLAGS_NEXTONERR   0x08
 #define AOAPPS_MNGR_FLAGS_ALL         (AOAPPS_MNGR_FLAGS_HIDDEN | AOAPPS_MNGR_FLAGS_WITHTOPO | AOAPPS_MNGR_FLAGS_WITHREPAIR | AOAPPS_MNGR_FLAGS_NEXTONERR ) 
 
-// To register an app pass its (identifier and oled) name, help text for the two buttons, feature flags, pointers to its three handlers, command handler and command help. Asserts when no more free slots.
-void aoapps_mngr_register(const char * name, const char * oled, const char * xlbl, const char * ylbl, int flags, aoapps_mngr_start_t start, aoapps_mngr_step_t step, aoapps_mngr_stop_t stop, aoapps_mngr_cmd_t cmd, const char * help);  
+// To register an app pass its (identifier and oled) name, help text for the two buttons, feature flags, pointers to its three handlers, command handler and command help. Asserts when no more free slots. Returns appix.
+int  aoapps_mngr_register(const char * name, const char * oled, const char * xlbl, const char * ylbl, int flags, aoapps_mngr_start_t start, aoapps_mngr_step_t step, aoapps_mngr_stop_t stop, aoapps_mngr_cmd_t cmd, const char * help);  
 // Initializes the apps manager (selects app 0, but does not run it)
 void aoapps_mngr_init();
 

@@ -1,6 +1,6 @@
 // aoapps_switch.ino - illustrates how to switch between registered apps
 /*****************************************************************************
- * Copyright 2024 by ams OSRAM AG                                            *
+ * Copyright 2024-2026 by ams OSRAM AG                                       *
  * All rights are reserved.                                                  *
  *                                                                           *
  * IMPORTANT - PLEASE READ CAREFULLY BEFORE COPYING, INSTALLING OR USING     *
@@ -44,8 +44,8 @@ We switch to the next app by pressing A. The OLED shows "Application 2".
 The X and Y have no function. Green/ok led blinks heartbeat. After a 
 while Application 2 goes into error. Heartbeat stops, red led is on
 permanently, and the OLED shows an error message (from aoresult_other).
-If the flag AOAPPS_MNGR_FLAGS_NEXTONERR is passed to application 2,
-the app manager will switch automatically to the next app (Application 1) 
+If the flag AOAPPS_MNGR_FLAGS_NEXTONERR were passed to application 2,
+the app manager would switch automatically to the next app (Application 1) 
 when the error occurs (and some wait).
 
 OUTPUT
@@ -76,12 +76,6 @@ app2: step
 app2: step
 app2: step (pretend error)
 apps: ERROR in app 'app2': other
-app2: stop
-
-app1: start
-app1: step
-app1: step
-app1: step
 */
 
 

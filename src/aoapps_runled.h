@@ -1,6 +1,6 @@
 // aoapps_runled.h - the "runled" app animates running leds over the entire OSP chain
 /*****************************************************************************
- * Copyright 2024 by ams OSRAM AG                                            *
+ * Copyright 2024-2026 by ams OSRAM AG                                       *
  * All rights are reserved.                                                  *
  *                                                                           *
  * IMPORTANT - PLEASE READ CAREFULLY BEFORE COPYING, INSTALLING OR USING     *
@@ -23,7 +23,7 @@
 
 
 // The following functions are normally not exposed for an app.
-// They are exposed in this case to demonstrate how tto run an app.
+// They are exposed in this case to demonstrate how to run an app.
 // See the example aoapps_runled.ino.
 // The application manager entry point (start) for runled
 aoresult_t aoapps_runled_start();

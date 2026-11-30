@@ -62,7 +62,7 @@ typedef struct aoapps_mngr_app_s {
   const char *        oled;  // the (long) name of the app for on the OLED (spaces and caps allowed)
   const char *        xlbl;  // the label (function) for the x-button
   const char *        ylbl;  // the label (function) for the y-button
-  int                 flags; // indicate if topo and or repair should be run by mngr
+  int                 flags; // enables app features (like running topo, repair, error trapping)
   aoapps_mngr_start_t start; // reset app state machine to the starting state
   aoapps_mngr_step_t  step;  // step the app state machine
   aoapps_mngr_stop_t  stop;  // shutdown the app state machine (eg signaling LEDs)
@@ -128,17 +128,18 @@ static aoapps_mngr_app_t aoapps_mngr_apps[AOAPPS_MNGR_REGISTRATION_SLOTS] = {};
             "apps configure name ..." (where name matches the name during
             registration), this handler should parse and act on the "..." part.
     @param  help
-            A help string for the cmd() command handler. It will be shown
+            A help string for the command handler plugin. It will be shown
             when the user has given the command "apps configure name",
             (where name matches the name during registration).
+    @return Application ID (slot in register).
     @note   Might assert when too many apps are registered or when an 
             app registers with e.g. an illegal name.
-    @note   It is optional to have a command handler. Either `cmd` and `help`
-            are both 0 (no plugin) or both have a real value. `flags` can be
-            AOAPPS_MNGR_FLAGS_NONE (which is 0). All other registration 
-            parameters are mandatory (can not be 0).
+    @note   It is optional to have a command handler plugin. Either `cmd` and 
+            `help` are both 0 (no plugin) or both have a real value. 
+            Parameter `flags` can be AOAPPS_MNGR_FLAGS_NONE (which is 0). 
+            All other registration parameters are mandatory (can not be 0). 
 */
-void aoapps_mngr_register(const char * name, const char * oled, const char * xlbl, const char * ylbl, int flags, aoapps_mngr_start_t start, aoapps_mngr_step_t step, aoapps_mngr_stop_t stop, aoapps_mngr_cmd_t cmd, const char * help) {
+int aoapps_mngr_register(const char * name, const char * oled, const char * xlbl, const char * ylbl, int flags, aoapps_mngr_start_t start, aoapps_mngr_step_t step, aoapps_mngr_stop_t stop, aoapps_mngr_cmd_t cmd, const char * help) {
   AORESULT_ASSERT( aoapps_mngr_count<AOAPPS_MNGR_REGISTRATION_SLOTS );
   AORESULT_ASSERT( name!=0 && oled!=0 && xlbl!=0 && ylbl!=0 && start!=0 && step!=0 && stop!=0 );
   AORESULT_ASSERT( (cmd==0) == (help==0) );
@@ -146,19 +147,21 @@ void aoapps_mngr_register(const char * name, const char * oled, const char * xlb
   for( const char *app_name_char=name; *app_name_char!=0; app_name_char++ ) 
     AORESULT_ASSERT( isalnum(*app_name_char) ); // illegal char in app name
   
-  int slot = aoapps_mngr_count;
+  int appix = aoapps_mngr_count;
   aoapps_mngr_count++;
   
-  aoapps_mngr_apps[slot].name = name;
-  aoapps_mngr_apps[slot].oled = oled;
-  aoapps_mngr_apps[slot].xlbl = xlbl;
-  aoapps_mngr_apps[slot].ylbl = ylbl;
-  aoapps_mngr_apps[slot].flags= flags;
-  aoapps_mngr_apps[slot].start= start;
-  aoapps_mngr_apps[slot].step = step;
-  aoapps_mngr_apps[slot].stop = stop;
-  aoapps_mngr_apps[slot].cmd  = cmd;
-  aoapps_mngr_apps[slot].help = help;
+  aoapps_mngr_apps[appix].name = name;
+  aoapps_mngr_apps[appix].oled = oled;
+  aoapps_mngr_apps[appix].xlbl = xlbl;
+  aoapps_mngr_apps[appix].ylbl = ylbl;
+  aoapps_mngr_apps[appix].flags= flags;
+  aoapps_mngr_apps[appix].start= start;
+  aoapps_mngr_apps[appix].step = step;
+  aoapps_mngr_apps[appix].stop = stop;
+  aoapps_mngr_apps[appix].cmd  = cmd;
+  aoapps_mngr_apps[appix].help = help;
+
+  return appix;
 }
 
 
@@ -566,16 +569,38 @@ static void aoapps_mngr_cmd_listone(int appix) {
   if( aoapps_mngr_apps[appix].flags & AOAPPS_MNGR_FLAGS_WITHREPAIR ) flags[2]='R';
   if( aoapps_mngr_apps[appix].flags & AOAPPS_MNGR_FLAGS_NEXTONERR  ) flags[3]='E';
   const char* oled= aoapps_mngr_app_oled(appix);
-  Serial.printf("%1d %-12s %-4s %-5s %s\n",appix,name,mode,flags,oled);
+  Serial.printf("%2d %-12s %-4s %-5s %s\n",appix,name,mode,flags,oled);
 }
 
 
 // Lists all apps (with status)
 static void aoapps_mngr_cmd_listall(int verbose) {
-  if( verbose ) Serial.printf("# %-12s %-4s %5s %s\n","name","mode","flags","display name");
+  if( verbose ) Serial.printf(" # %-12s %-4s %5s %s\n","name","mode","flags","display name");
   for( int appix=0; appix<aoapps_mngr_app_count(); appix++ ) 
     aoapps_mngr_cmd_listone(appix);
   if( verbose ) Serial.printf("\nflags: H=hidden T=withtopo R=withrepair, E=nextonerr\n");
+}
+
+
+// returns appid or -1 if not found
+static int aoapps_mngr_cmd_getappix(const char * id) {
+  // <app> is number?
+  int appix;
+  if( aocmd_cint_parse_dec(id,&appix) ) {
+    if( appix<0 || appix>=aoapps_mngr_app_count() ) { Serial.printf("ERROR: %d out of bounds\n",appix ); return -1; }
+    return appix; // accepted
+  }
+
+  // <app> is string?
+  for( appix=0; appix<aoapps_mngr_app_count(); appix++ ) {
+    if( aocmd_cint_isprefix(aoapps_mngr_app_name(appix),id) ) {
+      return appix;
+    }
+  }
+
+  // <app> not found
+  Serial.printf("ERROR: no app with name starting with '%s'\n",id ); 
+  return -1;
 }
 
 
@@ -588,34 +613,23 @@ static void aoapps_mngr_cmd( int argc, char * argv[] ) {
     if( argc!=2 ) { Serial.printf("ERROR: too many args\n" ); return; }
     aoapps_mngr_cmd_listall(argv[0][0]!='@');
     return;
-  } else if( aocmd_cint_isprefix("switch",argv[1]) || aocmd_cint_isprefix("hide",argv[1])) {
-    if( argc!=3 ) { Serial.printf("ERROR: <app> missing\n" ); return; }
-    // <app> is number?
-    int appix;
-    bool ok= aocmd_cint_parse_dec(argv[2],&appix) ;
-    if( ok ) {
-      if( appix<0 || appix>=aoapps_mngr_app_count() ) { Serial.printf("ERROR: %d out of bounds\n",appix ); return; }
-      aoapps_mngr_switch(appix);
-      if( argv[0][0]!='@' ) aoapps_mngr_cmd_listone(appix);
-      return;
-    }
-    // <app> is string?
-    appix= -1;
-    for( int ix=0; ix<aoapps_mngr_app_count(); ix++ ) {
-      if( aocmd_cint_isprefix(aoapps_mngr_app_name(ix),argv[2]) ) {
-        appix= ix; break; 
-      }
-    }
-    if( appix==-1 ) { Serial.printf("ERROR: no app with name starting with '%s'\n",argv[2] ); return; }
-    if( aocmd_cint_isprefix("switch",argv[1]) ) {
-      aoapps_mngr_switch(appix);
-      if( argv[0][0]!='@' ) aoapps_mngr_cmd_listone(appix);
-    } else if( aocmd_cint_isprefix("hide",argv[1]) ) {      
-      aoapps_mngr_apps[appix].flags ^= AOAPPS_MNGR_FLAGS_HIDDEN; // toggle hidden flag
-      if( argv[0][0]!='@' ) aoapps_mngr_cmd_listone(appix);
+  } else if( aocmd_cint_isprefix("switch",argv[1]) ) {
+    if( argc!=3 ) { 
+      aoapps_mngr_switchnext();
     } else {
-      AORESULT_ASSERT(false); // can not happen
+      // maps <app> to an index
+      int appix= aoapps_mngr_cmd_getappix(argv[2]); if( appix==-1 ) return;
+      aoapps_mngr_switch(appix);
     }
+    if( argv[0][0]!='@' ) aoapps_mngr_cmd_listone(aoapps_mngr_app_appix()); 
+    return;
+  } else if( aocmd_cint_isprefix("hide",argv[1])) {
+    if( argc!=3 ) { Serial.printf("ERROR: <app> missing\n" ); return; }
+    // maps <app> to an index
+    int appix= aoapps_mngr_cmd_getappix(argv[2]); if( appix==-1 ) return;
+    // Perform action on appix
+    aoapps_mngr_apps[appix].flags ^= AOAPPS_MNGR_FLAGS_HIDDEN; // toggle hidden flag
+    if( argv[0][0]!='@' ) aoapps_mngr_cmd_listone(appix);
     return;
   } else if( aocmd_cint_isprefix("config",argv[1]) ) {
     aoapps_mngr_cmd_config(argc,argv);
@@ -630,12 +644,15 @@ static const char aoapps_mngr_cmd_longhelp[] =
   "SYNTAX: apps [list]\n"
   "- without argument, shows current app\n"
   "- with argument lists all registered apps\n"
-  "SYNTAX: apps switch <app>\n"
+  "SYNTAX: apps switch [ <app> ]\n"
   "- stops current app and starts <app>\n"
+  "- if <app> is not passed, switches to next app, skipping hidden\n"
   "- <app> is either a name or an id (see list)\n"
   "- <app> 0 is the 'voidapp' (doing nothing): no interference with commands\n"
   "SYNTAX: apps hide <app>\n"
-  "- toggles hide-flag of <app>; a hidden app is skipped in 'switchnext' list\n"
+  "- toggles hide-flag of <app>\n"
+  "- a hidden app is skipped in 'switchnext' list (typically A-button)\n"
+  "- hiding the running app does not switch, use explicit switch\n"
   "SYNTAX: apps config [...]\n"
   "- without arguments, shows which apps offer configuration\n"
   "- with app name shows help for configuration of that app\n"
@@ -643,8 +660,6 @@ static const char aoapps_mngr_cmd_longhelp[] =
   "NOTES:\n"
   "- supports @-prefix to suppress output\n"
 ;
-
-
 
 
 /*!

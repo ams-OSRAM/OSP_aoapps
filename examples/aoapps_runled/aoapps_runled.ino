@@ -40,7 +40,7 @@ it a a color bar going left to righ and back in changing colors.
 OUTPUT
 Welcome to aoapps_runled.ino
 
-spi: init
+spi: init(MCU-B)
 osp: init
 mw: init
 topo ok
